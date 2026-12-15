@@ -1,4 +1,4 @@
-/* Hallmark · shape: one room, three doors · genre: atmospheric · theme: custom · job: buy · idea: "the shop is the canyon itself; you walk up to a bottle to read it" · vibe: "warm stone, held breath, one sunbeam"
+/* Hallmark · shape: one film, three worlds · genre: atmospheric · theme: custom · job: buy · idea: "the shop is the canyon itself; you walk up to a bottle to read it" · vibe: "warm stone, held breath, one sunbeam"
  * paper: oklch(17% 0.03 45) · accent: oklch(80% 0.12 72) · display: Fraunces · body: Inter Tight · hero: the canyon photograph full bleed, three bottles you can walk to · nav: wordmark, three perfumes, bag · footer: one credit line in the stage, the house note in the bag · imagery: AI photographs and AI camera moves of the product · signature: the camera walking up to the bottle you chose
  * axes: shadow-brown/soft-serif/sun-ochre · posture: dark, warm, single accent · contrast: pass · fold: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P4 H4 E3 S4 R3 V5 · weakest: E, every control gets hover, focus, active and disabled; R, the panel is the same piece in all three rooms by design */
@@ -24,71 +24,51 @@ body { background: var(--color-paper); }
 .bag-count.bump { animation: bump var(--dur-long) var(--ease-out); }
 @keyframes bump { 40% { transform: scale(1.35); background: var(--color-accent); color: var(--color-accent-ink); } }
 
-/* stage */
-.stage { position: relative; height: 100svh; min-height: 560px; overflow: hidden; background: var(--color-shade); isolation: isolate; }
-.stage-still, .stage-canvas, .stage-dust { position: absolute; inset: 0; width: 100%; height: 100%; }
-.stage-still { object-fit: cover; }
-.stage-canvas { opacity: 0; }
-.stage.ready .stage-canvas { opacity: 1; }
-.stage-dust { pointer-events: none; mix-blend-mode: screen; }
-.stage-shade { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse 60% 70% at 0% 18%, var(--color-veil), transparent 70%), linear-gradient(to top, var(--color-veil), transparent 12%), linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 55%, transparent), transparent 18%); transition: opacity var(--dur-long) var(--ease-out); }
+/* the film: one pinned canvas the whole story plays on */
+.film { position: relative; }
+.film-stage { position: relative; height: 100svh; min-height: 520px; overflow: hidden; background: var(--color-shade); isolation: isolate; }
+.js .film-stage { position: sticky; top: 0; }
+.film-still, .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.film-still { object-fit: cover; }
+.film-canvas { opacity: 0; transition: opacity var(--dur-long) var(--ease-out); }
+.film.ready .film-canvas { opacity: 1; }
+.film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 22%), linear-gradient(to top, color-mix(in oklab, var(--color-shade) 55%, transparent), transparent 30%); }
 
-.spots { position: absolute; inset: 0; pointer-events: none; transition: opacity var(--dur-long) var(--ease-out); }
-.spot { position: absolute; left: calc(var(--x) * 100%); top: calc(var(--y) * 100%); transform: translate(-50%, -100%); pointer-events: auto; appearance: none; background: none; border: 0; padding: var(--space-xs); color: var(--color-ink); cursor: pointer; display: grid; justify-items: center; gap: var(--space-2xs); }
-.js .spot { left: var(--px, calc(var(--x) * 100%)); top: var(--py, calc(var(--y) * 100%)); }
+/* cues: copy that belongs to one stretch of the film (shown by default, faded by the script) */
+.js .cue { position: absolute; opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out), visibility 0s linear var(--dur-long); }
+.js .cue.on { opacity: 1; visibility: visible; transform: none; transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out), visibility 0s; }
+.cue-opener { left: var(--gutter); top: calc(var(--bar-h) + clamp(24px, 7svh, 88px)); max-width: 34rem; display: grid; gap: var(--space-md); justify-items: start; }
+.intro-head { font-size: var(--text-display); font-weight: 300; line-height: 1; letter-spacing: var(--tracking-display); max-width: 11ch; }
+.intro-line { font-size: var(--text-lead); color: var(--color-ink-2); max-width: 30ch; }
+.cue-aside { right: var(--gutter); bottom: clamp(48px, 10svh, 112px); max-width: 22ch; text-align: right; font-family: var(--font-display); font-size: var(--text-title); color: var(--color-ink-2); }
+.cue-pick { left: 0; right: 0; top: calc(var(--bar-h) + clamp(16px, 5svh, 64px)); text-align: center; }
+.pick-line { font-family: var(--font-display); font-size: var(--text-title); color: var(--color-ink-2); }
+.cue-chapter { top: 50%; width: min(24rem, 36vw); display: grid; gap: var(--space-sm); align-content: start; }
+.js .cue-chapter { transform: translateY(calc(-50% + 14px)); }
+.js .cue-chapter.on { transform: translateY(-50%); }
+.cue-left { left: var(--gutter); }
+.cue-right { right: var(--gutter); }
+.chapter-name { font-size: var(--text-display); font-weight: 300; line-height: 1; letter-spacing: var(--tracking-display); }
+.chapter-line { font-family: var(--font-display); font-size: var(--text-lead); color: var(--color-ink-2); }
+.chapter-body { color: var(--color-ink-2); }
+.chapter-figure { margin: var(--space-xs) 0 0; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius-card); }
+.chapter-figure img { width: 100%; height: 100%; object-fit: cover; }
+.cue-closer { left: 0; right: 0; top: calc(var(--bar-h) + clamp(24px, 8svh, 96px)); display: grid; justify-items: center; gap: var(--space-md); text-align: center; }
+.closer-name { font-family: var(--font-display); font-weight: 300; font-size: clamp(3.5rem, 11vw, 10rem); line-height: 0.9; letter-spacing: -0.03em; }
+.closer-line { color: var(--color-ink-2); font-size: var(--text-lead); }
+
+/* hotspots on the canyon floor */
+.js .spots { inset: 0; transform: none; }
+.js .spots:not(.on) .spot { pointer-events: none; }
+.spot { position: absolute; left: var(--px, 50%); top: var(--py, 70%); transform: translate(-50%, -100%); appearance: none; background: none; border: 0; padding: var(--space-xs); color: var(--color-ink); cursor: pointer; display: grid; justify-items: center; gap: var(--space-2xs); }
 .spot-ring { width: 14px; height: 14px; border-radius: var(--radius-pill); border: 1.5px solid var(--color-ink); background: color-mix(in oklab, var(--color-shade) 40%, transparent); position: relative; transition: transform var(--dur-short) var(--ease-out), border-color var(--dur-short) var(--ease-out); }
 .spot-ring::after { content: ""; position: absolute; inset: -6px; border-radius: inherit; border: 1px solid var(--color-ink); opacity: 0; animation: breathe 2.8s var(--ease-out) infinite; }
 @keyframes breathe { 0% { transform: scale(0.6); opacity: 0.7; } 100% { transform: scale(1.6); opacity: 0; } }
-.spot-name, .spot-price { transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); white-space: nowrap; text-shadow: 0 1px 12px var(--color-shade); }
-.spot-name { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; order: -1; }
-.spot-price { font-size: var(--text-xs); color: var(--color-ink-2); order: -1; }
-.js .spot-name, .js .spot-price { opacity: 0; transform: translateY(-4px); }
-.spot:hover .spot-name, .spot:hover .spot-price, .spot:focus-visible .spot-name, .spot:focus-visible .spot-price { opacity: 1; transform: none; }
+.spot-name, .spot-price { white-space: nowrap; text-shadow: 0 1px 12px var(--color-shade); order: -1; }
+.spot-name { font-family: var(--font-display); font-size: var(--text-lg); line-height: 1; }
+.spot-price { font-size: var(--text-xs); color: var(--color-ink-2); }
 .spot:hover .spot-ring, .spot:focus-visible .spot-ring { transform: scale(1.25); border-color: var(--color-accent); }
 .spot:active .spot-ring { transform: scale(0.9); }
-
-.intro { position: absolute; left: var(--gutter); top: calc(var(--bar-h) + clamp(24px, 7svh, 88px)); max-width: 34rem; display: grid; gap: var(--space-md); justify-items: start; transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out); }
-.intro-head { font-size: var(--text-display); font-weight: 300; line-height: 1; letter-spacing: var(--tracking-display); max-width: 11ch; }
-.intro-line { font-size: var(--text-lead); color: var(--color-ink-2); max-width: 30ch; }
-.credit { position: absolute; left: 50%; bottom: var(--space-md); transform: translateX(-50%); font-size: var(--text-xs); color: var(--color-muted); white-space: nowrap; }
-
-.js .stage.away .intro { opacity: 0; transform: translateY(12px); pointer-events: none; }
-.stage.away .spots { opacity: 0; }
-.stage.away .spots .spot { pointer-events: none; }
-.stage.away .stage-shade { opacity: 0.35; }
-
-/* scroll scenes: the desert above, each scent's world, the night after */
-.scrub { position: relative; }
-.scrub-descent { height: 300svh; }
-.scrub-rise { height: 260svh; }
-.chapter-scene { height: 260svh; }
-.stick { position: sticky; top: 0; height: 100svh; overflow: hidden; background: var(--color-shade); }
-.still, .seq { position: absolute; inset: 0; width: 100%; height: 100%; }
-.still { object-fit: cover; }
-.seq { opacity: 0; }
-.scrub.ready .seq { opacity: 1; }
-.scene-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 24%), linear-gradient(to top, var(--color-veil), transparent 36%); }
-.scene-shade-left { background: linear-gradient(to right, var(--color-veil), transparent 55%), linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 24%); }
-.scene-shade-right { background: linear-gradient(to left, var(--color-veil), transparent 55%), linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 24%); }
-.opener { position: absolute; left: var(--gutter); top: calc(var(--bar-h) + clamp(24px, 7svh, 88px)); max-width: 34rem; display: grid; gap: var(--space-md); justify-items: start; }
-.aside { position: absolute; right: var(--gutter); bottom: clamp(48px, 10svh, 112px); max-width: 22ch; text-align: right; font-family: var(--font-display); font-size: var(--text-title); color: var(--color-ink-2); }
-.intro-head-s { font-size: var(--text-section); max-width: 14ch; }
-.chapter-copy { position: absolute; top: 50%; transform: translateY(-50%); left: var(--gutter); max-width: 26rem; display: grid; gap: var(--space-sm); }
-.chapter-right .chapter-copy { left: auto; right: var(--gutter); }
-.chapter-name { font-size: var(--text-display); font-weight: 300; line-height: 1; letter-spacing: var(--tracking-display); }
-.chapter-line { font-family: var(--font-display); font-size: var(--text-lead); color: var(--color-ink-2); }
-.chapter-body { color: var(--color-ink-2); max-width: 34ch; }
-.closer { position: absolute; inset: calc(var(--bar-h) + clamp(24px, 8svh, 96px)) 0 auto 0; display: grid; justify-items: center; gap: var(--space-md); text-align: center; }
-.closer-name { font-family: var(--font-display); font-weight: 300; font-size: clamp(3.5rem, 11vw, 10rem); line-height: 0.9; letter-spacing: -0.03em; }
-.closer-line { color: var(--color-ink-2); font-size: var(--text-lead); }
-.js [data-from] { opacity: 0; transform: translateY(14px); transition: opacity var(--dur-long) var(--ease-out), transform var(--dur-long) var(--ease-out); }
-.js [data-from].on { opacity: 1; transform: none; }
-
-.notes-band { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: var(--space-2xl); align-items: center; max-width: var(--container); margin-inline: auto; padding: var(--section-gap-s) var(--gutter); }
-.notes-figure { margin: 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: var(--radius-card); }
-.notes-figure img { width: 100%; height: 100%; object-fit: cover; }
-.notes-copy { display: grid; gap: var(--space-lg); justify-items: start; }
-.notes-wide { width: 100%; margin: 0; }
 
 /* buttons */
 .btn { appearance: none; border: 0; border-radius: var(--radius-pill); background: var(--color-accent); color: var(--color-accent-ink); font-weight: 500; font-size: var(--text-md); padding: var(--space-sm) var(--space-lg); cursor: pointer; transition: background-color var(--dur-short) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
@@ -99,9 +79,7 @@ body { background: var(--color-paper); }
 .btn.done { background: var(--color-ink); }
 
 /* product slabs: a flat stone cut from the canyon wall itself */
-.products { display: grid; gap: var(--space-xl); padding: var(--section-gap-s) var(--gutter); max-width: var(--container); margin-inline: auto; }
 .slab { position: relative; padding: var(--space-xl) var(--space-xl) var(--space-lg); color: var(--color-ink); background: linear-gradient(var(--color-veil), var(--color-veil)), url("assets/wide.webp") 6% 38% / 520% auto, var(--color-paper-2); clip-path: polygon(0 1.4%, 7% 0, 38% 0.8%, 71% 0, 100% 1.2%, 99.2% 34%, 100% 71%, 99.4% 100%, 62% 99%, 24% 100%, 0.6% 99.3%, 0 62%); display: grid; gap: var(--space-md); align-content: start; }
-.slab-count { font-size: var(--text-xs); color: var(--color-muted); }
 .slab-name { font-size: var(--text-display-s); font-weight: 300; line-height: 1; letter-spacing: var(--tracking-display); }
 .slab-line { font-family: var(--font-display); font-size: var(--text-lg); color: var(--color-ink-2); }
 .notes { margin: var(--space-xs) 0 0; border-top: var(--rule-hair) solid var(--color-rule); }
@@ -114,14 +92,14 @@ body { background: var(--color-paper); }
 .sizes input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
 .sizes label:has(input:checked) { border-color: var(--color-accent); background: color-mix(in oklab, var(--color-accent) 14%, transparent); }
 .sizes label:has(input:focus-visible) { outline: 2px solid var(--color-focus); outline-offset: 2px; }
-.slab-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-md); padding-top: var(--space-2xs); }
-.pager { display: inline-flex; gap: var(--space-md); }
-.link { text-decoration-color: var(--color-rule); }
 
-.js .products { display: block; padding: 0; margin: 0; max-width: none; }
-.js .slab { position: fixed; z-index: var(--z-raised); top: 50%; width: var(--slab-w); right: var(--gutter); opacity: 0; visibility: hidden; transform: translate(0, calc(-50% + 40px)); transition: opacity var(--dur-long) var(--ease-out), transform 600ms var(--ease-out), visibility 0s linear var(--dur-long); }
-.js .slab[data-side="left"] { right: auto; left: var(--gutter); }
-.js .slab.on { opacity: 1; visibility: visible; transform: translate(0, -50%); transition: opacity var(--dur-long) var(--ease-out), transform 600ms var(--ease-out), visibility 0s; }
+/* shop: the three stones side by side */
+.shop { max-width: var(--container); margin-inline: auto; padding: var(--section-gap-s) var(--gutter) var(--space-2xl); display: grid; gap: var(--space-xl); }
+.shop-head { font-size: var(--text-section); font-weight: 300; letter-spacing: var(--tracking-display); }
+.shop-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap-columns); }
+.credit { font-size: var(--text-xs); color: var(--color-muted); }
+.link { appearance: none; background: none; border: 0; padding: var(--space-2xs) 0; color: var(--color-ink); cursor: pointer; font-size: var(--text-sm); text-decoration: underline; text-decoration-color: var(--color-rule); text-underline-offset: 0.3em; transition: text-decoration-color var(--dur-short) var(--ease-out); }
+.link:hover { text-decoration-color: currentColor; }
 
 /* add-to-bag flight */
 .fly { position: fixed; z-index: var(--z-toast); width: 56px; height: 56px; border-radius: var(--radius-pill); background-size: 900% auto; border: 1.5px solid var(--color-ink); pointer-events: none; transition: transform 700ms var(--ease-in-out), opacity 700ms var(--ease-in); }
@@ -147,26 +125,21 @@ body { background: var(--color-paper); }
 .toast { position: fixed; z-index: var(--z-toast); left: 50%; bottom: var(--space-xl); transform: translate(-50%, 16px); opacity: 0; margin: 0; padding: var(--space-sm) var(--space-lg); background: var(--color-ink); color: var(--color-accent-ink); border-radius: var(--radius-pill); font-size: var(--text-sm); pointer-events: none; transition: opacity var(--dur-short) var(--ease-out), transform var(--dur-short) var(--ease-out); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* narrow screens: the canyon becomes a square window, the stone slides up beneath it */
 @media (max-width: 48rem) {
   :root { --bar-h: 60px; }
   .bar { gap: var(--space-md); background: linear-gradient(var(--color-veil), transparent); }
   .bar-nav { display: none; }
-  .stage { height: auto; min-height: 0; padding-top: min(108vw, 72svh); overflow: clip; }
-  .stage-still, .stage-canvas, .stage-dust, .stage-shade, .spots { height: min(108vw, 72svh); bottom: auto; }
-  .stage-shade { background: linear-gradient(to top, var(--color-paper), transparent 30%); }
-  .intro { position: static; padding: var(--space-lg) var(--gutter) var(--space-lg); max-width: none; }
-  .credit { position: static; transform: none; padding: 0 var(--gutter) var(--space-xl); white-space: normal; }
-  .js .spot-name, .js .spot-price { opacity: 1; transform: none; }
-  .js .slab, .js .slab[data-side="left"] { top: auto; bottom: 0; left: 0; right: 0; width: 100%; max-height: 64svh; overflow: auto; transform: translateY(40px); clip-path: polygon(0 1.2%, 9% 0, 44% 0.9%, 78% 0, 100% 1%, 100% 100%, 0 100%); padding: var(--space-xl) var(--gutter) var(--space-lg); }
-  .js .slab.on { transform: none; }
-  .notes-band { grid-template-columns: minmax(0, 1fr); gap: var(--space-lg); padding-block: var(--space-2xl); }
-  .chapter-copy, .chapter-right .chapter-copy { top: auto; bottom: var(--space-xl); transform: none; left: var(--gutter); right: var(--gutter); }
+  .cue-aside { display: none; }
+  .cue-chapter, .js .cue-chapter, .js .cue-chapter.on { top: auto; bottom: var(--space-lg); left: var(--gutter); right: var(--gutter); width: auto; }
+  .js .cue-chapter { transform: translateY(14px); }
+  .js .cue-chapter.on { transform: none; }
   .chapter-name { font-size: var(--text-display-s); }
-  .scene-shade-left, .scene-shade-right { background: linear-gradient(to top, var(--color-veil) 10%, transparent 60%); }
-  .aside { display: none; }
-  .js .slab { max-height: 54svh; gap: var(--space-sm); padding-top: var(--space-lg); }
-  .slab-name { font-size: var(--text-2xl); }
-  .slab-line { font-size: var(--text-md); }
-  .notes div { padding: var(--space-xs) 0; }
+  .chapter-body, .chapter-figure { display: none; }
+  .film-shade { background: linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 22%), linear-gradient(to top, var(--color-veil) 8%, transparent 62%); }
+  .shop-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Lenis: the page glides between wheel notches */
+html.lenis, html.lenis body { height: auto; }
+.lenis.lenis-smooth { scroll-behavior: auto !important; }
+.lenis.lenis-stopped { overflow: clip; }

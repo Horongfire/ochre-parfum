@@ -16,194 +16,136 @@
 <body>
 
 <header class="bar">
-  <a class="wordmark" href="#top" aria-label="Ochre, back to the canyon">Ochre</a>
+  <a class="wordmark" href="#top" aria-label="Ochre, back to the start">Ochre</a>
   <nav class="bar-nav" aria-label="Perfumes">
     <button type="button" class="bar-link" data-go="mesa">Mesa</button>
     <button type="button" class="bar-link" data-go="arroyo">Arroyo</button>
     <button type="button" class="bar-link" data-go="sirocco">Sirocco</button>
+    <a class="bar-link" href="#shop">Shop</a>
   </nav>
   <button type="button" class="bag-btn" id="bagBtn" aria-controls="bag" aria-expanded="false">Bag <span class="bag-count num" id="bagCount">0</span></button>
 </header>
 
 <main id="top">
-  <section class="scrub scrub-descent" id="descent" data-seq="descent" data-frames="121" data-focus="0.45,0.5">
-    <div class="stick">
-      <img class="still" src="assets/aerial-dawn.webp" alt="A red sandstone desert from high above at golden hour, a thin slot canyon cutting through it" width="1344" height="752">
-      <canvas class="seq" aria-hidden="true"></canvas>
-      <div class="scene-shade" aria-hidden="true"></div>
-      <div class="opener" data-from="0" data-to="0.4">
+  <!-- one continuous film: desert, canyon, three worlds, night -->
+  <section class="film" aria-label="Into the canyon">
+    <div class="film-stage">
+      <img class="film-still" src="assets/aerial-dawn.webp" alt="A red sandstone desert from high above at golden hour, a thin slot canyon cutting through it" width="1344" height="752">
+      <canvas class="film-canvas" aria-hidden="true"></canvas>
+      <div class="film-shade" aria-hidden="true"></div>
+
+      <div class="cue cue-opener" data-seg="descent" data-from="0" data-to="0.32">
         <h1 class="intro-head">Three scents the canyon keeps.</h1>
         <p class="intro-line">Small-batch extraits de parfum, made where the light gets in.</p>
-        <a class="btn" href="#stage">Walk into the canyon</a>
+        <button type="button" class="btn" data-go="pick">Walk into the canyon</button>
       </div>
-      <p class="aside" data-from="0.5" data-to="1.01">Forty metres down, the light arrives at noon and leaves by two.</p>
-    </div>
-  </section>
+      <p class="cue cue-aside" data-seg="descent" data-from="0.5" data-to="1">Forty metres down, the light arrives at noon and leaves by two.</p>
 
-  <section class="stage" id="stage" aria-label="The canyon">
-    <img class="stage-still" src="assets/wide.webp" alt="Three perfume bottles standing on sandstone rocks inside a narrow slot canyon, sunlight falling from a crack above" width="1344" height="756">
-    <canvas class="stage-canvas" id="canvas" aria-hidden="true"></canvas>
-    <canvas class="stage-dust" id="dust" aria-hidden="true"></canvas>
-    <div class="stage-shade" aria-hidden="true"></div>
+      <div class="cue cue-pick" data-seg="pick">
+        <p class="pick-line">Choose a bottle, or keep scrolling.</p>
+      </div>
+      <div class="spots cue" data-seg="pick" id="spots">
+        <button type="button" class="spot" data-go="mesa" data-at=".330,.715"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Mesa</span><span class="spot-price num">from $160</span></button>
+        <button type="button" class="spot" data-go="arroyo" data-at=".500,.672"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Arroyo</span><span class="spot-price num">from $145</span></button>
+        <button type="button" class="spot" data-go="sirocco" data-at=".664,.700"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Sirocco</span><span class="spot-price num">from $175</span></button>
+      </div>
 
-    <div class="spots" id="spots">
-      <button type="button" class="spot" data-go="mesa" style="--x:.330;--y:.715"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Mesa</span><span class="spot-price num">from $160</span></button>
-      <button type="button" class="spot" data-go="arroyo" style="--x:.500;--y:.672"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Arroyo</span><span class="spot-price num">from $145</span></button>
-      <button type="button" class="spot" data-go="sirocco" style="--x:.664;--y:.700"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Sirocco</span><span class="spot-price num">from $175</span></button>
-    </div>
-
-    <div class="intro" id="intro">
-      <h2 class="intro-head intro-head-s">Choose a bottle to walk closer.</h2>
-      <button type="button" class="btn" data-go="mesa">Start with Mesa</button>
-    </div>
-    <p class="credit">A concept by <a href="https://perigee-one.vercel.app">Perigee</a>. Pictures and film made with AI.</p>
-  </section>
-
-  <section class="scrub chapter-scene chapter-right" id="world-mesa" data-seq="mesa-world" data-frames="121" data-focus="0.34,0.2">
-    <div class="stick">
-      <img class="still" src="assets/mesa-world.webp" alt="The amber Mesa bottle on a ledge before a mesa plateau at sunset" width="1344" height="752" loading="lazy">
-      <canvas class="seq" aria-hidden="true"></canvas>
-      <div class="scene-shade scene-shade-right" aria-hidden="true"></div>
-      <div class="chapter-copy">
+      <div class="cue cue-chapter cue-right" data-seg="mesa-world" data-from="0.04" data-to="0.92">
         <h2 class="chapter-name">Mesa</h2>
         <p class="chapter-line">Warm stone at four in the afternoon.</p>
-        <p class="chapter-body" data-from="0.35" data-to="1.01">Out past the canyon mouth the rock holds the day’s heat long after the sun has gone. Mesa is that warmth: saffron and labdanum over cedar.</p>
+        <p class="chapter-body">Out past the canyon mouth the rock holds the day’s heat long after the sun has gone.</p>
+        <figure class="chapter-figure"><img src="assets/notes-mesa.webp" alt="Saffron threads, pink peppercorns, labdanum resin and cedar shavings beside the Mesa bottle" width="1344" height="752" loading="lazy"></figure>
+        <dl class="notes">
+          <div><dt>Top</dt><dd>Saffron, pink pepper</dd></div>
+          <div><dt>Heart</dt><dd>Labdanum, sun-warmed stone</dd></div>
+          <div><dt>Base</dt><dd>Amber, cedar</dd></div>
+        </dl>
+        <button type="button" class="btn" data-add="mesa">Add Mesa to bag</button>
       </div>
-    </div>
-  </section>
-  <section class="notes-band" aria-label="Mesa notes">
-    <figure class="notes-figure"><img src="assets/notes-mesa.webp" alt="Saffron threads, pink peppercorns, labdanum resin and cedar shavings on sandstone" width="1344" height="752" loading="lazy"></figure>
-    <div class="notes-copy">
-      <dl class="notes notes-wide">
-        <div><dt>Top</dt><dd>Saffron, pink pepper</dd></div>
-        <div><dt>Heart</dt><dd>Labdanum, sun-warmed stone</dd></div>
-        <div><dt>Base</dt><dd>Amber, cedar</dd></div>
-      </dl>
-      <button type="button" class="btn" data-add="mesa">Add Mesa to bag</button>
-    </div>
-  </section>
-  <section class="scrub chapter-scene chapter-left" id="world-arroyo" data-seq="arroyo-world" data-frames="121" data-focus="0.68,0.68">
-    <div class="stick">
-      <img class="still" src="assets/arroyo-rain.webp" alt="The sage-green Arroyo bottle on a wet rock after rain in the canyon" width="1344" height="752" loading="lazy">
-      <canvas class="seq" aria-hidden="true"></canvas>
-      <div class="scene-shade scene-shade-left" aria-hidden="true"></div>
-      <div class="chapter-copy">
+
+      <div class="cue cue-chapter cue-left" data-seg="arroyo-world" data-from="0.04" data-to="0.92">
         <h2 class="chapter-name">Arroyo</h2>
         <p class="chapter-line">A dry creek bed after the first rain.</p>
-        <p class="chapter-body" data-from="0.35" data-to="1.01">For eleven months the arroyo is dust. Then it rains for an hour, and the clay, the sage and the fig leaves all speak at once.</p>
+        <p class="chapter-body">For eleven months the arroyo is dust. Then it rains for an hour, and the clay and the sage speak at once.</p>
+        <figure class="chapter-figure"><img src="assets/notes-arroyo.webp" alt="Sage leaves, a fig leaf, bergamot and vetiver beside the Arroyo bottle" width="1344" height="752" loading="lazy"></figure>
+        <dl class="notes">
+          <div><dt>Top</dt><dd>Bergamot, sagebrush</dd></div>
+          <div><dt>Heart</dt><dd>Fig leaf, wet clay</dd></div>
+          <div><dt>Base</dt><dd>Vetiver, white musk</dd></div>
+        </dl>
+        <button type="button" class="btn" data-add="arroyo">Add Arroyo to bag</button>
       </div>
-    </div>
-  </section>
-  <section class="notes-band" aria-label="Arroyo notes">
-    <figure class="notes-figure"><img src="assets/notes-arroyo.webp" alt="Sage leaves, a fig leaf, bergamot and vetiver on wet clay" width="1344" height="752" loading="lazy"></figure>
-    <div class="notes-copy">
-      <dl class="notes notes-wide">
-        <div><dt>Top</dt><dd>Bergamot, sagebrush</dd></div>
-        <div><dt>Heart</dt><dd>Fig leaf, wet clay</dd></div>
-        <div><dt>Base</dt><dd>Vetiver, white musk</dd></div>
-      </dl>
-      <button type="button" class="btn" data-add="arroyo">Add Arroyo to bag</button>
-    </div>
-  </section>
-  <section class="scrub chapter-scene chapter-right" id="world-sirocco" data-seq="sirocco-world" data-frames="121" data-focus="0.34,0.34">
-    <div class="stick">
-      <img class="still" src="assets/sirocco-wind.webp" alt="The round Sirocco flask in a canyon filled with wind-blown rust dust" width="1344" height="752" loading="lazy">
-      <canvas class="seq" aria-hidden="true"></canvas>
-      <div class="scene-shade scene-shade-right" aria-hidden="true"></div>
-      <div class="chapter-copy">
+
+      <div class="cue cue-chapter cue-right" data-seg="sirocco-world" data-from="0.04" data-to="0.92">
         <h2 class="chapter-name">Sirocco</h2>
         <p class="chapter-line">The hot wind that carries the dust in.</p>
-        <p class="chapter-body" data-from="0.35" data-to="1.01">It comes from the south without warning and turns the light to copper. Sirocco is cardamom and pepper on a bed of oud and soft leather.</p>
+        <p class="chapter-body">It comes from the south without warning and turns the light to copper.</p>
+        <figure class="chapter-figure"><img src="assets/notes-sirocco.webp" alt="Cardamom pods, black pepper, tobacco leaf, oud chips and leather beside the Sirocco flask" width="1344" height="752" loading="lazy"></figure>
+        <dl class="notes">
+          <div><dt>Top</dt><dd>Cardamom, black pepper</dd></div>
+          <div><dt>Heart</dt><dd>Tobacco leaf, cistus</dd></div>
+          <div><dt>Base</dt><dd>Oud, soft leather</dd></div>
+        </dl>
+        <button type="button" class="btn" data-add="sirocco">Add Sirocco to bag</button>
       </div>
-    </div>
-  </section>
-  <section class="notes-band" aria-label="Sirocco notes">
-    <figure class="notes-figure"><img src="assets/notes-sirocco.webp" alt="Cardamom pods, black pepper, tobacco leaf, oud chips and leather beside the Sirocco flask" width="1344" height="752" loading="lazy"></figure>
-    <div class="notes-copy">
-      <dl class="notes notes-wide">
-        <div><dt>Top</dt><dd>Cardamom, black pepper</dd></div>
-        <div><dt>Heart</dt><dd>Tobacco leaf, cistus</dd></div>
-        <div><dt>Base</dt><dd>Oud, soft leather</dd></div>
-      </dl>
-      <button type="button" class="btn" data-add="sirocco">Add Sirocco to bag</button>
-    </div>
-  </section>
-  <section class="scrub scrub-rise" id="rise" data-seq="rise" data-frames="121" data-focus="0.5,0.5">
-    <div class="stick">
-      <img class="still" src="assets/aerial-night.webp" alt="The desert at night from high above, the canyon a thin line glowing faintly under the Milky Way" width="1344" height="752" loading="lazy">
-      <canvas class="seq" aria-hidden="true"></canvas>
-      <div class="scene-shade" aria-hidden="true"></div>
-      <div class="closer" data-from="0.55" data-to="1.01">
+
+      <div class="cue cue-closer" data-seg="rise" data-from="0.6" data-to="1">
         <p class="closer-name">Ochre</p>
         <p class="closer-line">The canyon keeps the light after dark.</p>
-        <a class="btn" href="#stage">Choose your scent</a>
+        <a class="btn" href="#shop">Shop the three</a>
       </div>
     </div>
   </section>
 
-  <section class="products" id="products" aria-label="The perfumes">
-    <article class="slab" id="p-mesa" data-id="mesa" data-side="right" aria-labelledby="h-mesa">
-      <p class="slab-count num">1 of 3</p>
-      <h2 class="slab-name" id="h-mesa">Mesa</h2>
-      <p class="slab-line">Warm stone at four in the afternoon.</p>
-      <dl class="notes">
-        <div><dt>Top</dt><dd>Saffron, pink pepper</dd></div>
-        <div><dt>Heart</dt><dd>Labdanum, sun-warmed stone</dd></div>
-        <div><dt>Base</dt><dd>Amber, cedar</dd></div>
-      </dl>
-      <fieldset class="sizes">
-        <legend class="visually-hidden">Size</legend>
-        <label><input type="radio" name="size-mesa" value="0"><span>50 ml</span><span class="num">$160</span></label>
-        <label><input type="radio" name="size-mesa" value="1" checked><span>100 ml</span><span class="num">$230</span></label>
-      </fieldset>
-      <button type="button" class="btn btn-wide" data-add="mesa">Add to bag</button>
-      <div class="slab-foot">
-        <button type="button" class="link" data-back>Back to the canyon</button>
-        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
-      </div>
-    </article>
+  <script type="application/json" id="filmPlan">
+  [
+    { "id": "descent", "seq": "descent", "n": 121, "len": 2.4, "focus": [0.45, 0.5] },
+    { "id": "pick", "seq": "mesa", "n": 96, "hold": 0, "len": 0.9 },
+    { "id": "mesa", "seq": "mesa", "n": 96, "len": 1.1, "focus": [0.5, 0.36] },
+    { "id": "mesa-world", "seq": "mesa-world", "n": 121, "len": 2.2, "focus": [0.34, 0.2], "fade": 0.16 },
+    { "id": "arroyo", "seq": "arroyo", "n": 96, "len": 1.1, "focus": [0.5, 0.7] },
+    { "id": "arroyo-world", "seq": "arroyo-world", "n": 121, "len": 2.2, "focus": [0.68, 0.68], "fade": 0.16 },
+    { "id": "sirocco", "seq": "sirocco", "n": 124, "len": 1.1, "focus": [0.5, 0.34] },
+    { "id": "sirocco-world", "seq": "sirocco-world", "n": 121, "len": 2.2, "focus": [0.34, 0.34], "fade": 0.16 },
+    { "id": "rise", "seq": "rise", "n": 121, "len": 2.4 }
+  ]
+  </script>
 
-    <article class="slab" id="p-arroyo" data-id="arroyo" data-side="left" aria-labelledby="h-arroyo">
-      <p class="slab-count num">2 of 3</p>
-      <h2 class="slab-name" id="h-arroyo">Arroyo</h2>
-      <p class="slab-line">A dry creek bed after the first rain.</p>
-      <dl class="notes">
-        <div><dt>Top</dt><dd>Bergamot, sagebrush</dd></div>
-        <div><dt>Heart</dt><dd>Fig leaf, wet clay</dd></div>
-        <div><dt>Base</dt><dd>Vetiver, white musk</dd></div>
-      </dl>
-      <fieldset class="sizes">
-        <legend class="visually-hidden">Size</legend>
-        <label><input type="radio" name="size-arroyo" value="0"><span>50 ml</span><span class="num">$145</span></label>
-        <label><input type="radio" name="size-arroyo" value="1" checked><span>100 ml</span><span class="num">$210</span></label>
-      </fieldset>
-      <button type="button" class="btn btn-wide" data-add="arroyo">Add to bag</button>
-      <div class="slab-foot">
-        <button type="button" class="link" data-back>Back to the canyon</button>
-        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
-      </div>
-    </article>
-
-    <article class="slab" id="p-sirocco" data-id="sirocco" data-side="right" aria-labelledby="h-sirocco">
-      <p class="slab-count num">3 of 3</p>
-      <h2 class="slab-name" id="h-sirocco">Sirocco</h2>
-      <p class="slab-line">The hot wind that carries the dust in.</p>
-      <dl class="notes">
-        <div><dt>Top</dt><dd>Cardamom, black pepper</dd></div>
-        <div><dt>Heart</dt><dd>Tobacco leaf, cistus</dd></div>
-        <div><dt>Base</dt><dd>Oud, soft leather</dd></div>
-      </dl>
-      <fieldset class="sizes">
-        <legend class="visually-hidden">Size</legend>
-        <label><input type="radio" name="size-sirocco" value="0"><span>50 ml</span><span class="num">$175</span></label>
-        <label><input type="radio" name="size-sirocco" value="1" checked><span>100 ml</span><span class="num">$250</span></label>
-      </fieldset>
-      <button type="button" class="btn btn-wide" data-add="sirocco">Add to bag</button>
-      <div class="slab-foot">
-        <button type="button" class="link" data-back>Back to the canyon</button>
-        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
-      </div>
-    </article>
+  <section class="shop" id="shop" aria-labelledby="shopHead">
+    <h2 class="shop-head" id="shopHead">The three, side by side.</h2>
+    <div class="shop-grid">
+      <article class="slab" data-id="mesa" aria-labelledby="h-mesa">
+        <h3 class="slab-name" id="h-mesa">Mesa</h3>
+        <p class="slab-line">Saffron, labdanum, cedar.</p>
+        <fieldset class="sizes">
+          <legend class="visually-hidden">Size</legend>
+          <label><input type="radio" name="size-mesa" value="0"><span>50 ml</span><span class="num">$160</span></label>
+          <label><input type="radio" name="size-mesa" value="1" checked><span>100 ml</span><span class="num">$230</span></label>
+        </fieldset>
+        <button type="button" class="btn btn-wide" data-add="mesa">Add to bag</button>
+      </article>
+      <article class="slab" data-id="arroyo" aria-labelledby="h-arroyo">
+        <h3 class="slab-name" id="h-arroyo">Arroyo</h3>
+        <p class="slab-line">Bergamot, fig leaf, vetiver.</p>
+        <fieldset class="sizes">
+          <legend class="visually-hidden">Size</legend>
+          <label><input type="radio" name="size-arroyo" value="0"><span>50 ml</span><span class="num">$145</span></label>
+          <label><input type="radio" name="size-arroyo" value="1" checked><span>100 ml</span><span class="num">$210</span></label>
+        </fieldset>
+        <button type="button" class="btn btn-wide" data-add="arroyo">Add to bag</button>
+      </article>
+      <article class="slab" data-id="sirocco" aria-labelledby="h-sirocco">
+        <h3 class="slab-name" id="h-sirocco">Sirocco</h3>
+        <p class="slab-line">Cardamom, tobacco leaf, oud.</p>
+        <fieldset class="sizes">
+          <legend class="visually-hidden">Size</legend>
+          <label><input type="radio" name="size-sirocco" value="0"><span>50 ml</span><span class="num">$175</span></label>
+          <label><input type="radio" name="size-sirocco" value="1" checked><span>100 ml</span><span class="num">$250</span></label>
+        </fieldset>
+        <button type="button" class="btn btn-wide" data-add="sirocco">Add to bag</button>
+      </article>
+    </div>
+    <p class="credit">A concept by <a href="https://perigee-one.vercel.app">Perigee</a>. The house is fictional; pictures and film are made with AI.</p>
   </section>
 </main>
 
@@ -221,7 +163,9 @@
 
 <p class="toast" id="toast" role="status" aria-live="polite"></p>
 
+<script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
+<script src="smooth.js" defer></script>
+<script src="film.js" defer></script>
 <script src="app.js" defer></script>
-<script src="scenes.js" defer></script>
 </body>
 </html>
