@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ochre, extraits from the canyon</title>
+<meta name="description" content="Ochre is a concept perfume house: three extraits named for the slot canyon they were imagined in. A demo site by Perigee.">
+<meta name="theme-color" content="#2a1a12">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,300;9..144,400&family=Inter+Tight:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="assets/wide.webp">
+<link rel="stylesheet" href="style.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<header class="bar">
+  <a class="wordmark" href="#top" aria-label="Ochre, back to the canyon">Ochre</a>
+  <nav class="bar-nav" aria-label="Perfumes">
+    <button type="button" class="bar-link" data-go="mesa">Mesa</button>
+    <button type="button" class="bar-link" data-go="arroyo">Arroyo</button>
+    <button type="button" class="bar-link" data-go="sirocco">Sirocco</button>
+  </nav>
+  <button type="button" class="bag-btn" id="bagBtn" aria-controls="bag" aria-expanded="false">Bag <span class="bag-count num" id="bagCount">0</span></button>
+</header>
+
+<main id="top">
+  <section class="stage" id="stage" aria-label="The canyon">
+    <img class="stage-still" src="assets/wide.webp" alt="Three perfume bottles standing on sandstone rocks inside a narrow slot canyon, sunlight falling from a crack above" width="1344" height="756">
+    <canvas class="stage-canvas" id="canvas" aria-hidden="true"></canvas>
+    <canvas class="stage-dust" id="dust" aria-hidden="true"></canvas>
+    <div class="stage-shade" aria-hidden="true"></div>
+
+    <div class="spots" id="spots">
+      <button type="button" class="spot" data-go="mesa" style="--x:.330;--y:.715"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Mesa</span><span class="spot-price num">from $160</span></button>
+      <button type="button" class="spot" data-go="arroyo" style="--x:.500;--y:.672"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Arroyo</span><span class="spot-price num">from $145</span></button>
+      <button type="button" class="spot" data-go="sirocco" style="--x:.664;--y:.700"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Sirocco</span><span class="spot-price num">from $175</span></button>
+    </div>
+
+    <div class="intro" id="intro">
+      <h1 class="intro-head">Three scents the canyon keeps.</h1>
+      <p class="intro-line">Small-batch extraits de parfum. Choose a bottle to walk closer.</p>
+      <button type="button" class="btn" data-go="mesa">Start with Mesa</button>
+    </div>
+    <p class="credit">A concept by <a href="https://perigee-one.vercel.app">Perigee</a>. Pictures and film made with AI.</p>
+  </section>
+
+  <section class="products" id="products" aria-label="The perfumes">
+    <article class="slab" id="p-mesa" data-id="mesa" data-side="right" aria-labelledby="h-mesa">
+      <p class="slab-count num">1 of 3</p>
+      <h2 class="slab-name" id="h-mesa">Mesa</h2>
+      <p class="slab-line">Warm stone at four in the afternoon.</p>
+      <dl class="notes">
+        <div><dt>Top</dt><dd>Saffron, pink pepper</dd></div>
+        <div><dt>Heart</dt><dd>Labdanum, sun-warmed stone</dd></div>
+        <div><dt>Base</dt><dd>Amber, cedar</dd></div>
+      </dl>
+      <fieldset class="sizes">
+        <legend class="visually-hidden">Size</legend>
+        <label><input type="radio" name="size-mesa" value="0"><span>50 ml</span><span class="num">$160</span></label>
+        <label><input type="radio" name="size-mesa" value="1" checked><span>100 ml</span><span class="num">$230</span></label>
+      </fieldset>
+      <button type="button" class="btn btn-wide" data-add="mesa">Add to bag</button>
+      <div class="slab-foot">
+        <button type="button" class="link" data-back>Back to the canyon</button>
+        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
+      </div>
+    </article>
+
+    <article class="slab" id="p-arroyo" data-id="arroyo" data-side="left" aria-labelledby="h-arroyo">
+      <p class="slab-count num">2 of 3</p>
+      <h2 class="slab-name" id="h-arroyo">Arroyo</h2>
+      <p class="slab-line">A dry creek bed after the first rain.</p>
+      <dl class="notes">
+        <div><dt>Top</dt><dd>Bergamot, sagebrush</dd></div>
+        <div><dt>Heart</dt><dd>Fig leaf, wet clay</dd></div>
+        <div><dt>Base</dt><dd>Vetiver, white musk</dd></div>
+      </dl>
+      <fieldset class="sizes">
+        <legend class="visually-hidden">Size</legend>
+        <label><input type="radio" name="size-arroyo" value="0"><span>50 ml</span><span class="num">$145</span></label>
+        <label><input type="radio" name="size-arroyo" value="1" checked><span>100 ml</span><span class="num">$210</span></label>
+      </fieldset>
+      <button type="button" class="btn btn-wide" data-add="arroyo">Add to bag</button>
+      <div class="slab-foot">
+        <button type="button" class="link" data-back>Back to the canyon</button>
+        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
+      </div>
+    </article>
+
+    <article class="slab" id="p-sirocco" data-id="sirocco" data-side="right" aria-labelledby="h-sirocco">
+      <p class="slab-count num">3 of 3</p>
+      <h2 class="slab-name" id="h-sirocco">Sirocco</h2>
+      <p class="slab-line">The hot wind that carries the dust in.</p>
+      <dl class="notes">
+        <div><dt>Top</dt><dd>Cardamom, black pepper</dd></div>
+        <div><dt>Heart</dt><dd>Tobacco leaf, cistus</dd></div>
+        <div><dt>Base</dt><dd>Oud, soft leather</dd></div>
+      </dl>
+      <fieldset class="sizes">
+        <legend class="visually-hidden">Size</legend>
+        <label><input type="radio" name="size-sirocco" value="0"><span>50 ml</span><span class="num">$175</span></label>
+        <label><input type="radio" name="size-sirocco" value="1" checked><span>100 ml</span><span class="num">$250</span></label>
+      </fieldset>
+      <button type="button" class="btn btn-wide" data-add="sirocco">Add to bag</button>
+      <div class="slab-foot">
+        <button type="button" class="link" data-back>Back to the canyon</button>
+        <span class="pager"><button type="button" class="link" data-step="-1" aria-label="Previous perfume">Previous</button><button type="button" class="link" data-step="1" aria-label="Next perfume">Next</button></span>
+      </div>
+    </article>
+  </section>
+</main>
+
+<aside class="bag" id="bag" aria-label="Your bag" hidden>
+  <div class="bag-head">
+    <h2 class="bag-title">Your bag</h2>
+    <button type="button" class="link" id="bagClose">Close</button>
+  </div>
+  <ul class="bag-list" id="bagList"></ul>
+  <p class="bag-empty" id="bagEmpty">Nothing here yet. The canyon is still open.</p>
+  <div class="bag-total"><span>Total</span><span class="num" id="bagTotal">$0</span></div>
+  <button type="button" class="btn btn-wide" disabled aria-describedby="bagNote">Checkout</button>
+  <p class="bag-note" id="bagNote">Ochre is a concept by Perigee. The house is fictional and nothing here is for sale.</p>
+</aside>
+
+<p class="toast" id="toast" role="status" aria-live="polite"></p>
+
+<script src="app.js" defer></script>
+</body>
+</html>
