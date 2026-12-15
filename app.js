@@ -243,8 +243,9 @@
       const c = $('#bagCount'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump');
       toast(`${P[id].name}, ${SIZES[size]}, added to your bag`);
     };
+    const label = btn.dataset.label || (btn.dataset.label = btn.textContent);
     btn.classList.add('done'); btn.textContent = 'Added';
-    setTimeout(() => { btn.classList.remove('done'); btn.textContent = 'Add to bag'; }, 1600);
+    setTimeout(() => { btn.classList.remove('done'); btn.textContent = label; }, 1600);
     if (reduce.matches) { done(); return; }
     const a = btn.getBoundingClientRect(), b = bagBtn.getBoundingClientRect();
     const f = document.createElement('span');
@@ -310,6 +311,8 @@
   });
   $$('.slab').forEach((s) => { s.setAttribute('inert', ''); s.querySelector('.slab-name').tabIndex = -1; });
   addEventListener('resize', () => { size(); redraw(); });
+  // a panel left open should not float over the rest of the page
+  new IntersectionObserver(([e]) => { if (!e.isIntersecting && view.mode === 'detail' && !view.busy) close(); }, { threshold: 0.35 }).observe(stage);
 
   /* ---------- boot ---------- */
   (async () => {
