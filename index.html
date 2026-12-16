@@ -44,6 +44,12 @@
       <div class="cue cue-pick" data-seg="pick">
         <p class="pick-line">Choose a bottle, or keep scrolling.</p>
       </div>
+      <!-- portrait screens show one bottle at a time, so the three also sit in a row of buttons -->
+      <div class="pick-rail cue" data-seg="pick">
+        <button type="button" class="pick-btn" data-go="mesa"><span class="spot-name">Mesa</span><span class="spot-price num">from $160</span></button>
+        <button type="button" class="pick-btn" data-go="arroyo"><span class="spot-name">Arroyo</span><span class="spot-price num">from $145</span></button>
+        <button type="button" class="pick-btn" data-go="sirocco"><span class="spot-name">Sirocco</span><span class="spot-price num">from $175</span></button>
+      </div>
       <div class="spots cue" data-seg="pick" id="spots">
         <button type="button" class="spot" data-go="mesa" data-at=".330,.715"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Mesa</span><span class="spot-price num">from $160</span></button>
         <button type="button" class="spot" data-go="arroyo" data-at=".500,.672"><span class="spot-ring" aria-hidden="true"></span><span class="spot-name">Arroyo</span><span class="spot-price num">from $145</span></button>
