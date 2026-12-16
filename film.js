@@ -176,9 +176,9 @@
       box.asked.add(k); fetching++;
       const dirName = m === 'tall' && g.tall ? 'seq-tall' : 'seq';
       fetch(`assets/${dirName}/${g.seq}/${String(k + 1).padStart(3, '0')}.webp`)
-        .then((r) => (r.ok ? r.blob() : null))
-        .then((b) => { if (b && m === mode) box.blobs[k] = b; else if (m === mode) box.asked.delete(k); })
-        .catch(() => { box.asked.delete(k); })
+        .then((r) => (r.ok ? r.blob() : null)) // a missing frame stays asked: never fetched again
+        .then((b) => { if (b && m === mode) box.blobs[k] = b; })
+        .catch(() => { setTimeout(() => { box.asked.delete(k); pump(); }, 3000); }) // offline for a moment: try later
         .finally(() => { fetching--; pump(); });
     }
   }
