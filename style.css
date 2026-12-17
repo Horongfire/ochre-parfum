@@ -31,6 +31,9 @@ body { background: var(--color-paper); }
 .film-still, .film-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .film-still { object-fit: cover; }
 .film-canvas { opacity: 0; transition: opacity var(--dur-long) var(--ease-out); }
+/* the Sirocco flask turning to sand (sand.js), laid over the film */
+.sand-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; visibility: hidden; }
+.sand-canvas.on { visibility: visible; }
 .film.ready .film-canvas { opacity: 1; }
 .film-shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, color-mix(in oklab, var(--color-shade) 60%, transparent), transparent 22%), linear-gradient(to top, color-mix(in oklab, var(--color-shade) 55%, transparent), transparent 30%); }
 
@@ -141,6 +144,7 @@ body { background: var(--color-paper); }
   .bar { gap: var(--space-md); background: linear-gradient(var(--color-veil), transparent); }
   .bar-nav { display: none; }
   .cue-aside { display: none; }
+  .cue-gone { display: block; left: var(--gutter); right: var(--gutter); max-width: none; bottom: var(--space-lg); font-size: var(--text-lg); }
   .cue-chapter, .js .cue-chapter, .js .cue-chapter.on { top: auto; bottom: var(--space-lg); left: var(--gutter); right: var(--gutter); width: auto; }
   .js .cue-chapter { transform: translateY(14px); }
   .js .cue-chapter.on { transform: none; }
