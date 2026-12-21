@@ -7,7 +7,12 @@
    Frames arrive as compressed blobs, nearest to the playhead first. Only a
    short window around the playhead is decoded (off the main thread, with
    createImageBitmap), so drawing never stalls on a decode and a thousand
-   full-size frames never sit decoded in memory at once. */
+   full-size frames never sit decoded in memory at once.
+
+   Every clip also ships a small preview of each frame (seq-lo, about 8 KB),
+   fetched ahead of its full frames, so on a first visit a fast wheel finds
+   the right moment at low resolution instead of waiting on a frame that has
+   not arrived; the full frame replaces it as soon as it is in. */
 (() => {
   const film = document.querySelector('.film');
   if (!film) return;
@@ -38,7 +43,8 @@
     // segments that show the same clip share one store: blobs, bitmaps, requests
     plan.forEach((s) => {
       const k = `${mode}:${s.seq}`;
-      s.box = store[k] || (store[k] = { blobs: [], bmps: [], asked: new Set(), decoding: new Set() });
+      const tier = () => ({ blobs: [], bmps: [], asked: new Set(), decoding: new Set() });
+      s.box = store[k] || (store[k] = { ...tier(), lo: tier() });
     });
     order = null;
     return true;
@@ -51,7 +57,8 @@
   function layout() {
     unit = stage.getBoundingClientRect().height || innerHeight;
     film.style.height = `${(total + 1) * unit}px`;
-    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 3);
+    // the frames are 1920 wide: a sharper canvas than 2x shows nothing more and costs every frame
+    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
     W = r.width; H = r.height;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
     cx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -61,10 +68,12 @@
   const segAt = (p) => plan.find((s) => p < s.end) || plan[plan.length - 1];
   const indexAt = (s, t) => (s.hold != null ? s.hold : Math.round(t * (s.n - 1)));
 
-  // the nearest decoded frame to the one wanted
+  // the frame wanted (full, else its preview), else the nearest full one decoded
+  const best = (s, i) => s.box.bmps[i] || s.box.lo.bmps[i];
   function frame(s, i) {
+    if (best(s, i)) return best(s, i);
     const b = s.box.bmps;
-    for (let d = 0; d < s.n; d++) { if (b[i - d]) return b[i - d]; if (b[i + d]) return b[i + d]; }
+    for (let d = 1; d < s.n; d++) { if (b[i - d]) return b[i - d]; if (b[i + d]) return b[i + d]; }
     return null;
   }
   // cover-fit with a horizontal focus point; narrow screens use their own focus.
@@ -86,7 +95,7 @@
     const f = fit(img, s, t);
     cx.globalAlpha = alpha;
     cx.drawImage(img, f.x + f.cx, f.y, f.cw, f.h);
-    const nxt = a > 0.04 && img === s.box.bmps[i] ? s.box.bmps[i + 1] : null;
+    const nxt = a > 0.04 && img === best(s, i) ? best(s, i + 1) : null;
     if (nxt) { cx.globalAlpha = alpha * a; cx.drawImage(nxt, f.x + f.cx, f.y, f.cw, f.h); }
     cx.globalAlpha = 1;
     return true;
@@ -131,51 +140,61 @@
     const keep = new Set(want.map(([s, i]) => `${s.seq}:${i}`));
     for (const [s, i] of want) {
       if (decodingNow >= 3) break;
-      const box = s.box, blob = box.blobs[i];
-      if (!blob || box.bmps[i] || box.decoding.has(i)) continue;
-      box.decoding.add(i); decodingNow++;
+      const box = s.box;
+      if (box.bmps[i]) continue;
+      // the full frame once it is in, its preview until then
+      const t = box.blobs[i] ? box : !box.lo.bmps[i] && box.lo.blobs[i] ? box.lo : null;
+      if (!t || t.decoding.has(i)) continue;
+      t.decoding.add(i); decodingNow++;
       const tall = mode === 'tall' && s.tall;
-      createImageBitmap(blob).then((bmp) => {
+      createImageBitmap(t.blobs[i]).then((bmp) => {
         if (tall) bmp.crop = s.tall;
-        if (box === s.box) box.bmps[i] = bmp; else bmp.close();
+        if (box !== s.box) { bmp.close(); return; }
+        t.bmps[i] = bmp;
+        if (t === box && box.lo.bmps[i]) { box.lo.bmps[i].close(); delete box.lo.bmps[i]; }
         shown = -1;
-      }, () => {}).finally(() => { box.decoding.delete(i); decodingNow--; });
+      }, () => {}).finally(() => { t.decoding.delete(i); decodingNow--; });
     }
     // let go of decoded frames far from the playhead
-    let count = 0;
-    for (const box of Object.values(store)) count += box.bmps.reduce((n, b) => n + (b ? 1 : 0), 0);
-    if (count > KEEP) {
+    for (const [tier, cap] of [[(b) => b, KEEP], [(b) => b.lo, KEEP]]) {
+      let count = 0;
+      for (const box of Object.values(store)) count += tier(box).bmps.reduce((n, b) => n + (b ? 1 : 0), 0);
+      if (count <= cap) continue;
       for (const s of plan) {
-        s.box.bmps.forEach((b, i) => { if (b && !keep.has(`${s.seq}:${i}`) && count > KEEP) { b.close(); delete s.box.bmps[i]; count--; } });
+        const bm = tier(s.box).bmps;
+        bm.forEach((b, i) => { if (b && !keep.has(`${s.seq}:${i}`) && count > cap) { b.close(); delete bm[i]; count--; } });
       }
     }
   }
 
   /* ---------- fetching: nearest clip first, coarse to fine ---------- */
-  // the fetch order: the clip on screen from the playhead outward, then the
-  // clips after it, then the ones before; every 4th frame before the rest
+  // the fetch order, clip by clip from the one on screen (then the clips after
+  // it, then the ones before), each from the playhead outward: a clip's
+  // previews, its every 4th full frame, the next clip's previews, then the
+  // rest of its full frames
   function buildOrder() {
     const s = segAt(pos), i = indexAt(s, clamp((pos - s.start) / s.len, 0, 1));
     const segs = [s, ...plan.slice(s.i + 1), ...plan.slice(0, s.i).reverse()];
     const list = [], seen = new Set();
-    for (const g of segs) {
+    const add = (g, lo, pass) => {
+      if (!g) return;
       const from = g === s ? i : 0;
       const idx = [...Array(g.n).keys()].sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
-      for (const pass of [(k) => k % 4 === 0, (k) => k % 4 !== 0]) {
-        for (const k of idx) if (pass(k)) { const key = `${g.seq}:${k}`; if (!seen.has(key)) { seen.add(key); list.push([g, k]); } }
-      }
-    }
+      for (const k of idx) if (pass(k)) { const key = `${g.seq}:${k}:${lo}`; if (!seen.has(key)) { seen.add(key); list.push([g, k, lo]); } }
+    };
+    const all = () => true, coarse = (k) => k % 4 === 0;
+    segs.forEach((g, n) => { add(g, true, all); add(g, false, coarse); add(segs[n + 1], true, all); add(g, false, all); });
     order = list; orderFor = s.i;
   }
   let fetching = 0;
   function pump() {
     if (!order || segAt(pos).i !== orderFor) buildOrder();
     while (fetching < 6) {
-      const item = order.find(([g, k]) => !g.box.asked.has(k));
+      const item = order.find(([g, k, lo]) => !(lo ? g.box.lo : g.box).asked.has(k));
       if (!item) return;
-      const [g, k] = item, box = g.box, m = mode;
+      const [g, k, lo] = item, box = lo ? g.box.lo : g.box, m = mode;
       box.asked.add(k); fetching++;
-      const dirName = m === 'tall' && g.tall ? 'seq-tall' : 'seq';
+      const dirName = (m === 'tall' && g.tall ? 'seq-tall' : 'seq') + (lo ? '-lo' : '');
       fetch(`assets/${dirName}/${g.seq}/${String(k + 1).padStart(3, '0')}.webp`)
         .then((r) => (r.ok ? r.blob() : null)) // a missing frame stays asked: never fetched again
         .then((b) => { if (b && m === mode) box.blobs[k] = b; })
