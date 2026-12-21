@@ -96,15 +96,16 @@
     const s = segAt(pos), t = clamp((pos - s.start) / s.len, 0, 1);
     const key = `${s.i}:${Math.round(t * (s.n - 1) * 10)}:${Math.round(t * 200)}`;
     if (!force && key === shown) return;
-    if (!paint(s, t, 1)) return;
-    shown = key;
-    const next = plan[s.i + 1];
-    if (s.fade && next && t > 1 - s.fade) paint(next, 0, (t - (1 - s.fade)) / s.fade);
+    // the words follow the scroll even before a frame has arrived (a slow line, a page opened from disk)
     film.querySelectorAll('[data-seg]').forEach((el) => {
       const on = el.dataset.seg.split(' ').includes(s.id) && t >= Number(el.dataset.from || 0) && t <= Number(el.dataset.to || 1);
       el.classList.toggle('on', on);
     });
     listeners.forEach((fn) => fn(pos, s, t));
+    if (!paint(s, t, 1)) return;
+    shown = key;
+    const next = plan[s.i + 1];
+    if (s.fade && next && t > 1 - s.fade) paint(next, 0, (t - (1 - s.fade)) / s.fade);
   }
 
   /* ---------- decoding: a window around the playhead ---------- */
