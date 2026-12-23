@@ -69,6 +69,8 @@
         <button type="button" class="btn" data-add="mesa">Add Mesa to bag</button>
       </div>
 
+      <p class="cue cue-aside cue-gone" data-seg="mesa-dusk" data-from="0.34" data-to="0.82">The sun goes. The stone keeps its heat, and so does the bottle.</p>
+
       <div class="cue cue-chapter cue-left" data-seg="arroyo-world" data-from="0.04" data-to="0.92">
         <h2 class="chapter-name">Arroyo</h2>
         <p class="chapter-line">A dry creek bed after the first rain.</p>
@@ -108,9 +110,10 @@
   <script type="application/json" id="filmPlan">
   [
     {"id": "descent", "seq": "descent", "n": 61, "len": 2.4, "focus": [0.45, 0.5], "tall": [0.215, 0.735]},
-    {"id": "pick", "seq": "mesa", "n": 49, "hold": 0, "len": 0.9, "tall": [0.125, 0.735]},
-    {"id": "mesa", "seq": "mesa", "n": 49, "len": 1.1, "focus": [0.5, 0.36], "tall": [0.125, 0.735]},
-    {"id": "mesa-world", "seq": "mesa-world", "n": 61, "len": 2.2, "focus": [0.34, 0.2], "fade": 0.16, "tall": [0, 0.575]},
+    {"id": "pick", "seq": "mesa", "n": 47, "hold": 0, "len": 0.9, "tall": [0.125, 0.735]},
+    {"id": "mesa", "seq": "mesa", "n": 47, "len": 1.1, "focus": [0.5, 0.36], "tall": [0.125, 0.735]},
+    {"id": "mesa-world", "seq": "mesa-world", "n": 61, "len": 2.2, "focus": [0.34, 0.2], "tall": [0, 0.575]},
+    {"id": "mesa-dusk", "seq": "mesa-dusk", "n": 1, "hold": 0, "len": 2.6, "focus": [0.2, 0.2], "fade": 0.13, "tall": [0, 0.575]},
     {"id": "arroyo", "seq": "arroyo", "n": 49, "len": 1.1, "focus": [0.5, 0.7], "tall": [0.265, 0.935]},
     {"id": "arroyo-world", "seq": "arroyo-world", "n": 61, "len": 2.2, "focus": [0.68, 0.68], "fade": 0.16, "tall": [0.445, 0.915]},
     {"id": "sirocco", "seq": "sirocco", "n": 63, "len": 1.1, "focus": [0.5, 0.27], "tall": [0.0311, 0.7389]},
@@ -175,6 +178,7 @@
 <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.13/dist/lenis.min.js" defer></script>
 <script src="smooth.js" defer></script>
 <script src="film.js" defer></script>
+<script src="dusk.js" defer></script>
 <script src="sand.js" defer></script>
 <script src="app.js" defer></script>
 </body>
