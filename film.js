@@ -1,235 +1,53 @@
-/* One continuous film. A single pinned canvas plays a chain of scroll-scrubbed
-   clips (WebP frames); where two clips do not share a frame they cross-fade.
-   The drawn position chases the scroll position, so a wheel notch glides.
-   Overlays ([data-seg], one or more segment ids) fade in and out on their own
-   stretch of the film.
-
-   Frames arrive as compressed blobs, nearest to the playhead first. Only a
-   short window around the playhead is decoded (off the main thread, with
-   createImageBitmap), so drawing never stalls on a decode and a thousand
-   full-size frames never sit decoded in memory at once.
-
-   Every clip also ships a small preview of each frame (seq-lo, about 8 KB),
-   fetched ahead of its full frames, so on a first visit a fast wheel finds
-   the right moment at low resolution instead of waiting on a frame that has
-   not arrived; the full frame replaces it as soon as it is in. */
-(() => {
-  const film = document.querySelector('.film');
-  if (!film) return;
-  const stage = film.querySelector('.film-stage');
-  const cv = film.querySelector('.film-canvas');
-  const cx = cv.getContext('2d');
-  const plan = JSON.parse(document.getElementById('filmPlan').textContent);
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
-  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
-  const lerp = (a, b, t) => a + (b - a) * t;
-
-  // segments laid end to end; len is in screen heights of scrolling
-  let total = 0;
-  plan.forEach((s, i) => {
-    s.i = i; s.start = total; total += s.len; s.end = total;
-    s.focus = s.focus || [0.5, 0.5]; s.wide = s.wide || [0.5, 0.5];
-  });
-  const byId = Object.fromEntries(plan.map((s) => [s.id, s]));
-  // portrait screens load a narrower, taller crop of each clip ("tall": the
-  // slice of the frame, 0 to 1, that any portrait framing of the clip can show)
-  const TALL = 0.8;
-  let mode = '';
-  const store = {};
-  function setMode() {
-    const m = innerWidth / innerHeight <= TALL && plan.some((s) => s.tall) ? 'tall' : 'wide';
-    if (m === mode) return false;
-    mode = m;
-    // segments that show the same clip share one store: blobs, bitmaps, requests
-    plan.forEach((s) => {
-      const k = `${mode}:${s.seq}`;
-      const tier = () => ({ blobs: [], bmps: [], asked: new Set(), decoding: new Set() });
-      s.box = store[k] || (store[k] = { ...tier(), lo: tier() });
-    });
-    order = null;
-    return true;
-  }
-
-  let unit = 1, W = 0, H = 0, pos = 0, shown = -1, order = null, orderFor = -1;
-  const listeners = [];
-  setMode();
-
-  function layout() {
-    unit = stage.getBoundingClientRect().height || innerHeight;
-    film.style.height = `${(total + 1) * unit}px`;
-    // the frames are 1920 wide: a sharper canvas than 2x shows nothing more and costs every frame
-    const r = cv.getBoundingClientRect(), dpr = Math.min(devicePixelRatio || 1, 2);
-    W = r.width; H = r.height;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
-    cx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    shown = -1;
-  }
-  const target = () => clamp(-film.getBoundingClientRect().top / unit, 0, total);
-  const segAt = (p) => plan.find((s) => p < s.end) || plan[plan.length - 1];
-  const indexAt = (s, t) => (s.hold != null ? s.hold : Math.round(t * (s.n - 1)));
-
-  // the frame wanted (full, else its preview), else the nearest full one decoded
-  const best = (s, i) => s.box.bmps[i] || s.box.lo.bmps[i];
-  function frame(s, i) {
-    if (best(s, i)) return best(s, i);
-    const b = s.box.bmps;
-    for (let d = 1; d < s.n; d++) { if (b[i - d]) return b[i - d]; if (b[i + d]) return b[i + d]; }
-    return null;
-  }
-  // cover-fit with a horizontal focus point; narrow screens use their own focus.
-  // A tall-crop image stands for its slice of the full frame.
-  function fit(img, s, t) {
-    const [f0, f1] = W / H > 1.15 ? s.wide : s.focus;
-    const [c0, c1] = img.crop || [0, 1];
-    const nw = img.naturalWidth || img.width, nh = img.naturalHeight || img.height;
-    const iw = nw / (c1 - c0), ih = nh, k = Math.max(W / iw, H / ih);
-    const w = iw * k, h = ih * k;
-    return { x: clamp(W / 2 - lerp(f0, f1, t) * w, W - w, 0), y: (H - h) / 2, w, h, cx: c0 * w, cw: nw * k };
-  }
-  // between two frames the next one is laid over at the fraction, so the
-  // picture moves smoothly although only every other video frame is shipped
-  function paint(s, t, alpha) {
-    const at = s.hold != null ? s.hold : t * (s.n - 1), i = Math.floor(at), a = at - i;
-    const img = frame(s, i);
-    if (!img) return false;
-    const f = fit(img, s, t);
-    cx.globalAlpha = alpha;
-    cx.drawImage(img, f.x + f.cx, f.y, f.cw, f.h);
-    const nxt = a > 0.04 && img === best(s, i) ? best(s, i + 1) : null;
-    if (nxt) { cx.globalAlpha = alpha * a; cx.drawImage(nxt, f.x + f.cx, f.y, f.cw, f.h); }
-    cx.globalAlpha = 1;
-    return true;
-  }
-
-  function render(force) {
-    const s = segAt(pos), t = clamp((pos - s.start) / s.len, 0, 1);
-    const key = `${s.i}:${Math.round(t * (s.n - 1) * 10)}:${Math.round(t * 200)}`;
-    if (!force && key === shown) return;
-    // the words follow the scroll even before a frame has arrived (a slow line, a page opened from disk)
-    film.querySelectorAll('[data-seg]').forEach((el) => {
-      const on = el.dataset.seg.split(' ').includes(s.id) && t >= Number(el.dataset.from || 0) && t <= Number(el.dataset.to || 1);
-      el.classList.toggle('on', on);
-    });
-    listeners.forEach((fn) => fn(pos, s, t));
-    if (!paint(s, t, 1)) return;
-    shown = key;
-    const next = plan[s.i + 1];
-    if (s.fade && next && t > 1 - s.fade) paint(next, 0, (t - (1 - s.fade)) / s.fade);
-  }
-
-  /* ---------- decoding: a window around the playhead ---------- */
-  const AHEAD = 26, BEHIND = 10, KEEP = 64;
-  let dir = 1, decodingNow = 0;
-  // frames wanted decoded, nearest first: this clip around the playhead, the
-  // start of the next clip, the end of the one before
-  function wanted() {
-    const s = segAt(pos), i = indexAt(s, clamp((pos - s.start) / s.len, 0, 1));
-    const out = [];
-    const ahead = dir >= 0 ? AHEAD : BEHIND, behind = dir >= 0 ? BEHIND : AHEAD;
-    for (let d = 0; d <= Math.max(ahead, behind); d++) {
-      if (d <= ahead && i + d < s.n) out.push([s, i + d]);
-      if (d && d <= behind && i - d >= 0) out.push([s, i - d]);
-    }
-    const next = plan[s.i + 1], prev = plan[s.i - 1];
-    if (next && i > s.n - ahead) for (let k = 0; k < ahead - (s.n - 1 - i); k++) out.push([next, k]);
-    if (prev && i < behind) for (let k = 0; k < behind - i; k++) out.push([prev, prev.n - 1 - k]);
-    return out;
-  }
-  function decode() {
-    const want = wanted();
-    const keep = new Set(want.map(([s, i]) => `${s.seq}:${i}`));
-    for (const [s, i] of want) {
-      if (decodingNow >= 3) break;
-      const box = s.box;
-      if (box.bmps[i]) continue;
-      // the full frame once it is in, its preview until then
-      const t = box.blobs[i] ? box : !box.lo.bmps[i] && box.lo.blobs[i] ? box.lo : null;
-      if (!t || t.decoding.has(i)) continue;
-      t.decoding.add(i); decodingNow++;
-      const tall = mode === 'tall' && s.tall;
-      createImageBitmap(t.blobs[i]).then((bmp) => {
-        if (tall) bmp.crop = s.tall;
-        if (box !== s.box) { bmp.close(); return; }
-        t.bmps[i] = bmp;
-        if (t === box && box.lo.bmps[i]) { box.lo.bmps[i].close(); delete box.lo.bmps[i]; }
-        shown = -1;
-      }, () => {}).finally(() => { t.decoding.delete(i); decodingNow--; });
-    }
-    // let go of decoded frames far from the playhead
-    for (const [tier, cap] of [[(b) => b, KEEP], [(b) => b.lo, KEEP]]) {
-      let count = 0;
-      for (const box of Object.values(store)) count += tier(box).bmps.reduce((n, b) => n + (b ? 1 : 0), 0);
-      if (count <= cap) continue;
-      for (const s of plan) {
-        const bm = tier(s.box).bmps;
-        bm.forEach((b, i) => { if (b && !keep.has(`${s.seq}:${i}`) && count > cap) { b.close(); delete bm[i]; count--; } });
-      }
-    }
-  }
-
-  /* ---------- fetching: nearest clip first, coarse to fine ---------- */
-  // the fetch order, clip by clip from the one on screen (then the clips after
-  // it, then the ones before), each from the playhead outward: a clip's
-  // previews, its every 4th full frame, the next clip's previews, then the
-  // rest of its full frames
-  function buildOrder() {
-    const s = segAt(pos), i = indexAt(s, clamp((pos - s.start) / s.len, 0, 1));
-    const segs = [s, ...plan.slice(s.i + 1), ...plan.slice(0, s.i).reverse()];
-    const list = [], seen = new Set();
-    const add = (g, lo, pass) => {
-      if (!g) return;
-      const from = g === s ? i : 0;
-      const idx = [...Array(g.n).keys()].sort((a, b) => Math.abs(a - from) - Math.abs(b - from));
-      for (const k of idx) if (pass(k)) { const key = `${g.seq}:${k}:${lo}`; if (!seen.has(key)) { seen.add(key); list.push([g, k, lo]); } }
-    };
-    const all = () => true, coarse = (k) => k % 4 === 0;
-    segs.forEach((g, n) => { add(g, true, all); add(g, false, coarse); add(segs[n + 1], true, all); add(g, false, all); });
-    order = list; orderFor = s.i;
-  }
-  let fetching = 0;
-  function pump() {
-    if (!order || segAt(pos).i !== orderFor) buildOrder();
-    while (fetching < 6) {
-      const item = order.find(([g, k, lo]) => !(lo ? g.box.lo : g.box).asked.has(k));
-      if (!item) return;
-      const [g, k, lo] = item, box = lo ? g.box.lo : g.box, m = mode;
-      box.asked.add(k); fetching++;
-      const dirName = (m === 'tall' && g.tall ? 'seq-tall' : 'seq') + (lo ? '-lo' : '');
-      fetch(`assets/${dirName}/${g.seq}/${String(k + 1).padStart(3, '0')}.webp`)
-        .then((r) => (r.ok ? r.blob() : null)) // a missing frame stays asked: never fetched again
-        .then((b) => { if (b && m === mode) box.blobs[k] = b; })
-        .catch(() => { setTimeout(() => { box.asked.delete(k); pump(); }, 3000); }) // offline for a moment: try later
-        .finally(() => { fetching--; pump(); });
-    }
-  }
-
-  function tick() {
-    const goal = target(), d = goal - pos;
-    if (Math.abs(d) > 0.0006) { dir = Math.sign(d); pos += reduce.matches ? d : d * 0.12; }
-    else pos = goal;
-    decode();
-    render();
-    if (!film.classList.contains('ready') && shown !== -1) film.classList.add('ready');
-    requestAnimationFrame(tick);
-  }
-
-  window.film = {
-    // scroll the film to a segment (optionally part-way into it)
-    jump(id, at = 0) {
-      const s = byId[id]; if (!s) return;
-      const y = film.getBoundingClientRect().top + scrollY + (s.start + at * s.len) * unit + 2;
-      if (window.lenis) window.lenis.scrollTo(y, { duration: 2.2 }); else scrollTo({ top: y, behavior: reduce.matches ? 'auto' : 'smooth' });
-    },
-    on(fn) { listeners.push(fn); },
-    fit(id, img) { const s = byId[id]; return s && img ? fit(img, s, 0) : null; },
-    get size() { return { W, H }; },
-  };
-
-  addEventListener('resize', () => { const turned = setMode(); layout(); shown = -1; if (turned) pump(); });
-  layout();
-  pos = target();
-  requestAnimationFrame(tick);
-  pump();
-  // the playhead moved to a clip whose frames are not queued first yet
-  setInterval(() => { if (segAt(pos).i !== orderFor) pump(); }, 400);
-})();
+/* OCHRE: down out of the morning into a crack in the desert, along it past three perfumes, and up again at night. One walk. */
+import * as THREE from 'three';
+import { canyon, LIGHT, TOP } from './canyon.js';
+import { bottle, PLACE } from './bottle.js';
+import { desert, AIR } from './desert.js';
+import { air } from './air.js';
+import { Real } from './real/real.js';
+const $ = (s) => document.querySelector(s), root = document.documentElement, still = matchMedia('(prefers-reduced-motion: reduce)').matches, END = 24, canvas = $('#film'), stage = $('.stage'), reel = $('#reel'), V3 = THREE.Vector3; let renderer;
+const clamp = (x, a = 0, b = 1) => Math.min(Math.max(x, a), b), lerp = (a, b, t) => a + (b - a) * t, ss = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { root.classList.remove('js3'); throw e; }
+const gpu = (() => { const g = renderer.getContext(), e = g.getExtension('WEBGL_debug_renderer_info'); return e ? g.getParameter(e.UNMASKED_RENDERER_WEBGL) : ''; })(), small = (/Intel|UHD|Mali-[GT][0-7]\d\b|Adreno.{0,8} [3-5]\d\d/i.test(gpu) && !/Arc/i.test(gpu)) || innerWidth < 700;
+let ratio = Math.min(devicePixelRatio || 1, small ? 1.2 : 1.75); const lens = new Real(renderer, { samples: small ? 2 : 4, ao: 0, dof: small ? 0 : 1 }), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, .02, 12000), C = await canyon(scene, small), D = await desert(scene, C, small);
+const cubes = {}, B = {}, rigs = {}, KIND = ['mesa', 'arroyo', 'sirocco'], shot = {}; for (const k of KIND) { const rt = new THREE.WebGLCubeRenderTarget(small ? 128 : 256, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); rt.texture.colorSpace = THREE.NoColorSpace; cubes[k] = { value: rt.texture }; rigs[k] = new THREE.CubeCamera(.03, 60, rt); }
+for (const k of KIND) { B[k] = bottle(k, scene, C, cubes, small); rigs[k].position.copy(B[k].at); rigs[k].position.y += .08; } const A = air(scene, C, B, small), loose = [A.motes, A.rain, A.splash, A.wind, ...A.beams.map((b) => b.m)];
+function track(keys) { const n = keys.length, d = keys[0].length - 1, T = keys.map((q) => q[0]), m = keys.map((q, i) => Array.from({ length: d }, (_, j) => { const a = keys[Math.max(i - 1, 0)], b = keys[Math.min(i + 1, n - 1)]; return i === 0 || i === n - 1 ? 0 : (b[j + 1] - a[j + 1]) / (b[0] - a[0]); })); return (t, out = []) => { if (t <= T[0]) { for (let j = 0; j < d; j++) out[j] = keys[0][j + 1]; return out; } if (t >= T[n - 1]) { for (let j = 0; j < d; j++) out[j] = keys[n - 1][j + 1]; return out; } let i = 0; while (t > T[i + 1]) i++; const h = T[i + 1] - T[i], u = (t - T[i]) / h, u2 = u * u, u3 = u2 * u; for (let j = 0; j < d; j++) out[j] = (2 * u3 - 3 * u2 + 1) * keys[i][j + 1] + (u3 - 2 * u2 + u) * h * m[i][j] + (-2 * u3 + 3 * u2) * keys[i + 1][j + 1] + (u3 - u2) * h * m[i + 1][j]; return out; }; }
+/* the way: where the eye is, where it looks, how wide */
+const K = []; const at = (t, x, y, z, lx, ly, lz, f) => K.push([t, x, y, z, lx, ly, lz, f]), walk = (t, z, y = 1.5, a = 3, ly = 1.55, f = 46, off = 0) => at(t, C.mid(y, z) + off, y, z, C.mid(ly, z - a) + off * .3, ly, z - a, f);
+at(0, 7, 58, 100, 1, 34, -30, 44); at(1.0, 5, 49, 72, 1, 26, -16, 44); at(1.9, 3, 37, 44, 1, 20, 2, 46); at(2.6, C.mid(20, 21) + .5, 28.5, 24, C.mid(18, 13), 14, 11, 50); at(3.15, C.mid(18, 15), 20, 15.6, C.mid(6, 10), 5, 9.4, 54); at(3.7, C.mid(9, 11.5), 9.4, 11.6, C.mid(2.4, 7.4), 2.2, 6.6, 54); at(4.25, C.mid(2.6, 8), 2.7, 8, C.mid(1.6, 4), 1.6, 3.6, 52); walk(4.8, 4.4); walk(5.4, .2); walk(6.0, -4.4, 1.5, 3.2, 1.6); walk(6.5, -8.6, 1.45, 3.2, 1.5, 44);
+const round = (k, t0, t1, a0, a1, r, side, n = 5) => { const b = B[k], c = b.at, h = b.h; for (let i = 0; i <= n; i++) { const u = i / n, a = lerp(a0, a1, u), R = lerp(r[0], r[1], Math.sin(u * Math.PI)), off = side; const s = new V3(Math.cos(a), 0, -Math.sin(a)), e = new V3(c.x + Math.sin(a) * R, b.top + lerp(.085, .055, Math.sin(u * Math.PI)), c.z + Math.cos(a) * R); at(lerp(t0, t1, u), e.x, e.y, e.z, c.x + s.x * off * R, b.top + h * .50, c.z + s.z * off * R, 30); } };
+at(7.0, lerp(C.mid(1.2, -12), B.mesa.at.x, .6), 1.08, -12.6, B.mesa.at.x, B.mesa.top + .10, B.mesa.at.z, 38); round('mesa', 7.5, 9.35, .55, -.50, [.62, .40], .20); at(9.95, B.mesa.at.x + .30, 1.16, -14.15, B.mesa.at.x + .55, .92, -15.6, 36); at(10.3, B.mesa.at.x + .95, 1.34, -15.0, C.mid(1.3, -19), 1.3, -19, 42); walk(10.72, -18.4, 1.4); walk(11.1, -22.6, 1.5); walk(11.6, -26.6, 1.4, 3, 1.3, 44);
+at(12.05, lerp(C.mid(1, -29), B.arroyo.at.x, .6), .92, -29.2, B.arroyo.at.x, B.arroyo.top + .11, B.arroyo.at.z, 38); round('arroyo', 12.5, 14.35, -.50, .52, [.66, .45], -.20); at(14.95, B.arroyo.at.x + .10, 1.04, -30.25, B.arroyo.at.x + .5, .84, -31.7, 36); at(15.3, B.arroyo.at.x + .95, 1.22, -31.1, C.mid(1.3, -35), 1.25, -35, 42); walk(15.7, -34.6, 1.4); walk(16.1, -38.4, 1.4, 3, 1.2, 44, .2);
+at(16.55, lerp(C.mid(1, -40.6), B.sirocco.at.x, .5), .98, -40.7, B.sirocco.at.x, B.sirocco.top + .10, B.sirocco.at.z, 38); round('sirocco', 17.0, 18.75, .52, -.46, [.64, .43], .20); at(19.3, B.sirocco.at.x + .35, 1.16, -41.95, B.sirocco.at.x + .6, .95, -43.4, 38); at(19.7, B.sirocco.at.x + 1.0, 1.4, -43.2, C.mid(2.4, -46.5), 2.3, -46.5, 46); at(20.1, C.mid(1.8, -45.4), 1.7, -45.4, C.mid(7, -48.5), 6.8, -48.6, 50); at(20.7, C.mid(4, -47.4), 4, -47.4, C.mid(17, -51.5), 17, -51.6, 56); at(21.4, C.mid(12, -49), 12, -49, C.mid(21, -54), 24, -55, 56); at(22.1, C.mid(20.5, -49.5), 23.5, -49.5, 2, 30, -80, 52); at(22.9, 3, 37, -34, 2, 40, -140, 48); at(24, 5, 56, -12, 2, 45, -140, 44);
+const eye = track(K), o1 = [], p = new V3(), look = new V3(), a3 = new V3(), mouse = { x: 0, y: 0, sx: 0, sy: 0 }; let w = 0, Hh = 0;
+/* light through the day. gold, noon, rain, copper, night */
+const day = track([/* T  sun r g b | sky r g b | exposure | desert key | */[0, 3.2, 1.7, .8, .5, .45, .55, .92], [2.2, 3.6, 2.0, 1.0, .55, .5, .6, .92], [3.1, 13, 10.5, 7.2, 1.0, 1.02, 1.1, .95], [4.2, 16, 14.0, 11.4, 1.2, 1.2, 1.35, 2.7], [5.6, 16, 14.0, 11.4, 1.2, 1.2, 1.35, 2.9], [6.6, 16, 14.0, 11.4, 1.1, 1.15, 1.3, 1.25], [7.4, 16, 14.0, 11.4, 1.1, 1.15, 1.3, .98], [9.8, 16, 13.4, 10.4, 1.1, 1.15, 1.3, 1.0], [10.8, 12, 10.6, 9, 1.6, 1.8, 2.0, 1.9], [11.7, 7.2, 7.0, 6.8, 3.6, 4.2, 4.7, 1.7], [14.6, 7.2, 7.0, 6.8, 3.6, 4.2, 4.7, 1.65], [15.6, 14, 11.6, 8.4, 1.2, 1.2, 1.3, 1.0], [16.4, 14, 10.4, 6.6, .9, .85, .9, .72], [18.8, 11, 7.2, 3.9, .7, .6, .7, .80], [19.7, 2.2, 1.25, .7, .34, .42, .85, 1.5], [20.4, 1.1, .62, .30, .42, .62, 1.35, 3.0], [21.6, .75, .40, .17, .26, .37, .85, 2.7], [22.4, .95, .44, .13, .10, .14, .30, 2.5], [24, 1.15, .52, .15, .10, .14, .30, 2.4]]), d1 = [];
+const mix3 = (c, a, b, k) => c.setRGB(lerp(a[0], b[0], k), lerp(a[1], b[1], k), lerp(a[2], b[2], k));
+function skyAt(T) { const noon = ss(2.2, 3.4, T) * (1 - ss(18.6, 19.9, T)), n = ss(19.2, 20.6, T), rain = ss(10.3, 11.5, T) * (1 - ss(14.6, 15.6, T)), g = 1 - noon; const pick = (c, gold, mid, night) => { mix3(c, gold, mid, noon); if (n > 0) c.setRGB(lerp(c.r, night[0], n), lerp(c.g, night[1], n), lerp(c.b, night[2], n)); if (rain > 0) c.lerp(gray, rain * .8); };
+  pick(AIR.zen.value, [.10, .17, .36], [.30, .62, 1.5], [.005, .009, .025]); pick(AIR.mid.value, [.42, .36, .42], [.62, 1.0, 1.75], [.013, .021, .050]); pick(AIR.hor.value, [1.25, .66, .34], [1.4, 1.5, 1.7], [.050, .046, .066]); mix3(AIR.glow.value, [2.2, 1.0, .34], [0, 0, 0], Math.max(noon, n)); pick(AIR.cloud.value, [1.5, .72, .42], [2.4, 2.4, 2.4], [.028, .032, .048]); mix3(AIR.disc.value, [26, 15, 7], [0, 0, 0], Math.max(noon, n)); mix3(AIR.key.value, [5.2, 2.55, 1.05], [.24, .32, .52], n); mix3(AIR.fill.value, [.34, .30, .42], [.050, .066, .125], n); AIR.night.value = n; AIR.haze.value = lerp(.00042, .00030, n); }
+const gray = new THREE.Color(1.3, 1.45, 1.7);
+function size() { const a = stage.clientWidth, b = stage.clientHeight; if (a === w && b === Hh) return; w = a; Hh = b; renderer.setPixelRatio(ratio); renderer.setSize(w, Hh, false); lens.size(w * ratio, Hh * ratio); camera.aspect = w / Hh; A.U.px.value = Hh * ratio; }
+if (!still) addEventListener('pointermove', (e) => { mouse.x = (e.clientX / innerWidth) * 2 - 1; mouse.y = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
+const SPAN = { mesa: [6.2, 10.7], arroyo: [11.0, 15.7], sirocco: [15.4, 20.0] };
+function photograph(k) { const key = [LIGHT.sun.value.r, LIGHT.sun.value.b, LIGHT.sky.value.r, LIGHT.sky.value.b, LIGHT.wet.value * 9].map((x) => Math.round(Math.log2(x + .02) * 10)).join(); if (shot[k] === key) return; shot[k] = key; const vis = loose.map((o) => o.visible), dv = D.G.visible; loose.forEach((o) => { o.visible = false; }); D.G.visible = false; B[k].G.visible = B[k].stone.visible = false; const f = LIGHT.fog.value.w; LIGHT.fog.value.w = 0; rigs[k].update(renderer, scene); LIGHT.fog.value.w = f; B[k].G.visible = B[k].stone.visible = true; loose.forEach((o, i) => { o.visible = vis[i]; }); D.G.visible = dv; }
+function draw(T, time = 5) {
+  size(); T = clamp(T, 0, END); LIGHT.t.value = time; const asp = camera.aspect; eye(T, o1); p.set(o1[0], o1[1], o1[2]); look.set(o1[3], o1[4], o1[5]); const near = KIND.find((k) => T > SPAN[k][0] && T < SPAN[k][1]), close = near ? 1 - ss(.7, 2.2, p.distanceTo(B[near].at)) : 0; let fov = o1[6]; if (asp < 1.25) { fov *= lerp(lerp(1.42, 1.18, close), 1, ss(.75, 1.25, asp)); if (close > 0) { const k = B[near], c = a3.set(k.at.x, look.y, k.at.z); look.lerp(c, close); look.y -= .035 * close; p.sub(c).multiplyScalar(1 + .42 * close * (1 - ss(.6, 1.25, asp))).add(c); } }
+  const sway = p.y > 24 ? .6 : lerp(.05, .012, close); p.x += mouse.sx * sway; p.y -= mouse.sy * sway * .5; if (T > 3.6 && T < 20.4) { const j = C.floorY(p.x, p.z); p.y = Math.max(p.y, j + .35); const l = C.wall(0, p.y, p.z), r = C.wall(1, p.y, p.z), m = Math.min(.22, (r - l) * .3); p.x = clamp(p.x, l + m, r - m); }
+  camera.position.copy(p); camera.fov = fov; camera.near = p.y > 24 ? .5 : .02; camera.updateProjectionMatrix(); camera.lookAt(look); camera.updateMatrixWorld(); A.U.eye.value.copy(p);
+  day(T, d1); LIGHT.sun.value.setRGB(d1[0], d1[1], d1[2]); LIGHT.sky.value.setRGB(d1[3], d1[4], d1[5]); skyAt(T); const rain = ss(10.7, 11.7, T) * (1 - ss(14.7, 15.4, T)), wind = ss(15.7, 16.9, T) * (1 - ss(19.0, 19.9, T)), night = ss(19.2, 20.6, T); LIGHT.wet.value = ss(10.9, 12.0, T) * (1 - ss(14.9, 16.4, T)); 
+  const lum = Math.min(d1[0] * .04 + d1[3] * .05, 1); LIGHT.fog.value.set(lerp(.55, .42, rain) * lum * 1.2 + wind * .55, lerp(.27, .33, rain) * lum * 1.2 + wind * .26, lerp(.13, .30, rain) * lum * 1.2 + wind * .11, lerp(.012, .05, Math.max(wind, rain * .5)) * (p.y > TOP ? 0 : 1)); A.U.amb.value.setRGB(d1[0] * .055 + d1[3] * .12, d1[1] * .038 + d1[4] * .12, d1[2] * .026 + d1[5] * .12);
+  A.U.rain.value = rain; A.U.wind.value = wind; A.U.motes.value = (p.y < 16 && T > 3) ? (1 - rain * .8) : 0; A.motes.visible = p.y < 18; A.rain.visible = A.splash.visible = rain > .004; A.wind.visible = wind > .004; 
+  for (const b of A.beams) { const k = b.kind, s = SPAN[k]; b.k.value = (k === 'arroyo' ? 1.5 : 1) * (1 - night) * ss(s[0] - 1.4, s[0], T) * (1 - ss(s[1] - .3, s[1] + .6, T)) * (k === 'sirocco' ? 1.5 : 1); b.m.visible = b.k.value > .003; }
+  for (const k of KIND) { const b = B[k], s = SPAN[k], on = T > s[0] - 2.4 && T < s[1] + .4; b.G.visible = b.stone.visible = on; if (!on) continue; const d = k === 'arroyo' ? .16 + rain * .17 : .16 * (1 - night); b.U.sunK.value = d; if (k === 'arroyo') b.U.tE.value.setRGB(lerp(1, 1.25, rain), lerp(1, 2.0, rain), lerp(1, 2.0, rain)); b.U.dew.value = k === 'arroyo' ? ss(11.6, 13.4, T) * .72 : 0; b.U.dustK.value = k === 'sirocco' ? wind * .35 : 0; if (T > s[0] && T < s[1]) photograph(k); }
+  D.G.visible = p.y > 13; for (const x of C.walls) x.visible = true; let fd = 6, blur = .0026; if (near) { const dist = p.distanceTo(a3.set(B[near].at.x, B[near].top + .06, B[near].at.z)); const ahead = ss(.88, .975, a3.sub(p).normalize().dot(look.clone().sub(p).normalize())), k = ahead * (1 - ss(3, 6, dist)); fd = 1 / lerp(1 / 5, 1 / dist, k); blur = lerp(.0026, lerp(.004, .020, close), k); } if (p.y > TOP) { fd = 60; blur = 0; }
+  lens.end.exposure.value = d1[6]; lens.end.vig.value = lerp(.30, .42, close); lens.end.bloom.value = lerp(.075, .10, wind); lens.end.sat.value = lerp(1.0, .92, rain); lens.render(scene, camera, { time, focus: fd, blur, reach: .06 }); words(T); return true;
+}
+const cues = [...document.querySelectorAll('.cue')].map((el) => ({ el, a: +el.dataset.from, b: +el.dataset.to, on: null })); function words(T) { for (const c of cues) { const on = T >= c.a && T < c.b; if (on !== c.on) { c.on = on; c.el.classList.toggle('on', on); c.el.inert = !on; } } }
+window.film = { draw, END, ready: false, hold: false, scene, camera, renderer, lens, C, B, K };
+const lenis = window.Lenis && !still ? new window.Lenis({ lerp: 0.085, wheelMultiplier: 0.9 }) : null; window.lenis = lenis; const span = () => reel.offsetHeight - stage.clientHeight, goal = () => clamp((scrollY - reel.offsetTop) / (span() - stage.clientHeight * 0.4)) * END;
+film.go = (T) => { const y = reel.offsetTop + T / END * (span() - stage.clientHeight * .4); if (lenis) lenis.scrollTo(y, { duration: 2.6, easing: (x) => x * x * (3 - 2 * x) }); else scrollTo(0, y); };
+const slow = []; let live = false, last = 0, pos = 0, seen = true; new IntersectionObserver((e) => { seen = e[0].isIntersecting; root.classList.toggle('on-film', seen); }, { rootMargin: '-61px 0px 0px 0px' }).observe(reel); function pace(ms) { slow.push(ms); if (slow.length < 60) return; const late = slow.filter((x) => x > 24 && x < 200).length; slow.length = 0; if (late > 14 && ratio > 0.8) { ratio = Math.max(0.8, ratio * 0.88); w = 0; } }
+function tick(now) { requestAnimationFrame(tick); const ms = now - last, dt = Math.min(ms / 1000, 0.05); last = now; lenis?.raf(now); if (!seen || film.hold) return; mouse.sx += (mouse.x - mouse.sx) * Math.min(1, dt * 3); mouse.sy += (mouse.y - mouse.sy) * Math.min(1, dt * 3); const g = goal(); pos = still ? g : pos + (g - pos) * (1 - Math.exp(-dt * 9)); if (Math.abs(g - pos) < 0.0003) pos = g; draw(pos, now / 1000); if (live) pace(ms); }
+canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); root.classList.remove('live'); }); canvas.addEventListener('webglcontextrestored', () => { w = 0; root.classList.add('live'); });
+try { size(); await lens.warm(scene, camera, draw, 23.5, 1.2); pos = goal(); draw(pos, 1); requestAnimationFrame((t) => { last = t; tick(t); requestAnimationFrame(() => root.classList.add('live')); }); film.ready = true; setTimeout(() => { live = true; }, 1500); } catch (e) { console.warn('film', e); root.classList.remove('js3'); }

@@ -5,36 +5,16 @@
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
   const P = {
-    mesa:    { name: 'Mesa',    prices: [160, 230], thumb: '33% 52%' },
-    arroyo:  { name: 'Arroyo',  prices: [145, 210], thumb: '73% 52%' },
-    sirocco: { name: 'Sirocco', prices: [175, 250], thumb: '33% 52%' },
+    mesa:    { name: 'Mesa',    prices: [160, 230] },
+    arroyo:  { name: 'Arroyo',  prices: [145, 210] },
+    sirocco: { name: 'Sirocco', prices: [175, 250] },
   };
   const SIZES = ['50 ml', '100 ml'];
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---------- travelling through the film ---------- */
-  // a perfume button walks the camera up to that bottle; "pick" returns to the three
-  document.addEventListener('click', (e) => {
-    const go = e.target.closest('[data-go]');
-    if (!go || !window.film) return;
-    e.preventDefault();
-    const id = go.dataset.go;
-    window.film.jump(id, id === 'pick' ? 0.3 : 0);
-  });
-
-  // keep the hotspots over the bottles whatever the screen shape
-  function placeSpots() {
-    if (!window.film) return;
-    const f = window.film.fit('pick', { naturalWidth: 1280, naturalHeight: 720 });
-    if (!f) return;
-    $$('.spot').forEach((b) => {
-      const [ax, ay] = b.dataset.at.split(',').map(Number);
-      b.style.setProperty('--px', `${f.x + ax * f.w}px`);
-      b.style.setProperty('--py', `${f.y + ay * f.h}px`);
-    });
-  }
-  addEventListener('resize', placeSpots);
-  addEventListener('load', placeSpots);
+  const STOP = { in: 4.7, mesa: 8.1, arroyo: 13.2, sirocco: 17.7 };
+  document.addEventListener('click', (e) => { const go = e.target.closest('[data-go]'); if (go && window.film) { e.preventDefault(); window.film.go(STOP[go.dataset.go]); } });
 
   /* ---------- bag ---------- */
   let bag = [];
@@ -47,7 +27,7 @@
     $('#bagEmpty').hidden = bag.length > 0;
     $('#bagList').innerHTML = bag.map((x, i) => `
       <li>
-        <span class="bag-thumb" style="background-image:url(assets/${x.id}.webp);background-position:${P[x.id].thumb}" aria-hidden="true"></span>
+        <span class="bag-thumb" style="background-image:url(assets/${x.id}.webp);background-position:center" aria-hidden="true"></span>
         <span><span class="bag-item-name">${P[x.id].name}</span><br><span class="bag-item-meta">Extrait de parfum, ${SIZES[x.size]}</span>
           <span class="bag-qty"><button type="button" data-q="${i}" data-d="-1" aria-label="One fewer ${P[x.id].name}">−</button><span class="num">${x.q}</span><button type="button" data-q="${i}" data-d="1" aria-label="One more ${P[x.id].name}">+</button></span></span>
         <span class="num">$${P[x.id].prices[x.size] * x.q}</span>
@@ -90,7 +70,7 @@
     const f = document.createElement('span');
     f.className = 'fly';
     f.style.backgroundImage = `url(assets/${id}.webp)`;
-    f.style.backgroundPosition = P[id].thumb;
+    f.style.backgroundPosition = 'center';
     f.style.left = `${a.left + a.width / 2 - 28}px`;
     f.style.top = `${a.top + a.height / 2 - 28}px`;
     document.body.appendChild(f);
@@ -117,5 +97,4 @@
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && bagEl.classList.contains('open')) { openBag(false); bagBtn.focus(); } });
 
   renderBag();
-  placeSpots();
 })();
