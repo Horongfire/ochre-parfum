@@ -136,3 +136,4 @@ html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-stopped { overflow: clip; }
 .cue-chapter::before { content: ""; position: absolute; z-index: -1; inset: -5rem -6rem; pointer-events: none; background: radial-gradient(closest-side, color-mix(in oklab, var(--color-shade) 62%, transparent), transparent); }
 @media (max-width: 48rem) { .cue-chapter::before { display: none; } }
+a.btn { text-decoration: none; }
